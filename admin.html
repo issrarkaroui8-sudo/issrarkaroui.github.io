@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin — Audience</title>
+<link rel="icon" href="avatar.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="analytics/admin.css">
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login" class="login" hidden>
+  <form id="login-form" class="login-card" autocomplete="on">
+    <img src="avatar.jpg" alt="" class="login-avatar">
+    <h1>Admin</h1>
+    <p class="muted">Sign in to see who visits your portfolio.</p>
+    <label>E-mail<input type="email" name="email" required autocomplete="username"></label>
+    <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+    <button class="btn" type="submit">Sign in</button>
+    <p id="login-msg" class="msg" role="alert"></p>
+  </form>
+</section>
+
+<section id="setup" class="login" hidden>
+  <div class="login-card">
+    <h1>Analytics not configured</h1>
+    <p class="muted">Add your Supabase project URL and anon key to <code>analytics/config.js</code>, then reload. Step-by-step instructions are in <code>analytics/README.md</code>.</p>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" hidden>
+  <header class="top">
+    <a class="brand" href="./" title="Open the portfolio"><img src="avatar.jpg" alt=""><span>Audience</span></a>
+    <div class="range" role="group" aria-label="Date range">
+      <select id="range">
+        <option value="today">Today</option>
+        <option value="yesterday">Yesterday</option>
+        <option value="7" selected>Last 7 days</option>
+        <option value="28">Last 28 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="365">Last 12 months</option>
+        <option value="custom">Custom…</option>
+      </select>
+      <span id="custom" hidden><input type="date" id="from"> – <input type="date" id="to"></span>
+      <button class="icon-btn" id="refresh" type="button" aria-label="Refresh" title="Refresh">↻</button>
+    </div>
+    <button class="avatar-btn" id="profile-btn" type="button" aria-haspopup="dialog" aria-label="Profile"><img src="avatar.jpg" alt=""></button>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="realtime" aria-selected="false">Realtime</button>
+    <button role="tab" data-tab="visitors" aria-selected="false">Visitors &amp; sessions</button>
+    <button role="tab" data-tab="pages" aria-selected="false">Pages</button>
+    <button role="tab" data-tab="acquisition" aria-selected="false">Sources</button>
+    <button role="tab" data-tab="geo" aria-selected="false">Locations</button>
+    <button role="tab" data-tab="tech" aria-selected="false">Devices</button>
+    <button role="tab" data-tab="clicks" aria-selected="false">Clicks &amp; events</button>
+  </nav>
+
+  <main class="main">
+    <p id="status" class="status" role="status"></p>
+
+    <!-- OVERVIEW -->
+    <section data-panel="overview">
+      <div class="kpis" id="kpis"></div>
+      <div class="card">
+        <div class="card-head">
+          <h2 id="trend-title">Users over time</h2>
+          <div class="seg" role="group" aria-label="Metric" id="metric">
+            <button data-m="users" aria-pressed="true">Users</button><button data-m="sessions" aria-pressed="false">Sessions</button><button data-m="views" aria-pressed="false">Page views</button><button data-m="time" aria-pressed="false">Engaged time</button>
+          </div>
+        </div>
+        <div id="trend" class="chart"></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h2>Top pages</h2><div id="ov-pages"></div></div>
+        <div class="card"><h2>Top sources</h2><div id="ov-sources"></div></div>
+        <div class="card"><h2>Countries</h2><div id="ov-countries"></div></div>
+        <div class="card"><h2>Devices</h2><div id="ov-devices"></div></div>
+      </div>
+      <div class="card"><h2>Latest visits</h2><div id="ov-latest"></div></div>
+    </section>
+
+    <!-- REALTIME -->
+    <section data-panel="realtime" hidden>
+      <div class="card rt">
+        <div><span class="live-dot" aria-hidden="true"></span> <b id="rt-count" class="big">0</b> <span class="muted">active users in the last 5 minutes</span></div>
+        <p class="muted small">Refreshes every 20 seconds while this tab is open.</p>
+      </div>
+      <div class="card"><h2>Right now</h2><div id="rt-list"></div></div>
+      <div class="card"><h2>Last 30 minutes — events</h2><div id="rt-events"></div></div>
+    </section>
+
+    <!-- VISITORS -->
+    <section data-panel="visitors" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Sessions</h2>
+          <input type="search" id="sess-filter" placeholder="Filter by city, country, device, source, page…" aria-label="Filter sessions">
+        </div>
+        <div id="sessions"></div>
+      </div>
+    </section>
+
+    <!-- PAGES -->
+    <section data-panel="pages" hidden>
+      <div class="card"><h2>Pages and screens</h2><div id="pages"></div></div>
+      <div class="card"><h2>Landing pages</h2><div id="landing"></div></div>
+      <div class="card"><h2>Exit pages</h2><div id="exits"></div></div>
+    </section>
+
+    <!-- ACQUISITION -->
+    <section data-panel="acquisition" hidden>
+      <div class="grid2">
+        <div class="card"><h2>Channels</h2><div id="channels"></div></div>
+        <div class="card"><h2>Referring sites</h2><div id="referrers"></div></div>
+      </div>
+      <div class="card"><h2>Campaigns (UTM)</h2><div id="campaigns"></div></div>
+    </section>
+
+    <!-- GEO -->
+    <section data-panel="geo" hidden>
+      <div class="grid2">
+        <div class="card"><h2>Countries</h2><div id="countries"></div></div>
+        <div class="card"><h2>Cities</h2><div id="cities"></div></div>
+        <div class="card"><h2>Languages</h2><div id="languages"></div></div>
+        <div class="card"><h2>Visits by hour (your time)</h2><div id="hours" class="chart"></div></div>
+      </div>
+    </section>
+
+    <!-- TECH -->
+    <section data-panel="tech" hidden>
+      <div class="grid2">
+        <div class="card"><h2>Device category</h2><div id="devices"></div></div>
+        <div class="card"><h2>Operating system</h2><div id="os"></div></div>
+        <div class="card"><h2>Browser</h2><div id="browsers"></div></div>
+        <div class="card"><h2>Screen resolution</h2><div id="screens"></div></div>
+      </div>
+    </section>
+
+    <!-- CLICKS -->
+    <section data-panel="clicks" hidden>
+      <div class="grid2">
+        <div class="card"><h2>Events</h2><div id="evcounts"></div></div>
+        <div class="card"><h2>Key actions</h2><div id="conversions"></div></div>
+      </div>
+      <div class="card"><h2>Most clicked elements</h2><div id="clicks"></div></div>
+      <div class="card"><h2>Scroll depth reached</h2><div id="scrolls"></div></div>
+      <div class="card"><h2>Videos played</h2><div id="videos"></div></div>
+      <div class="card export">
+        <div><h2>Export</h2><p class="muted small">Download every raw event in the selected date range.</p></div>
+        <button class="btn ghost" id="export" type="button">Download CSV</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- SESSION DETAIL -->
+<dialog id="sess-dlg" class="drawer" aria-labelledby="sd-title">
+  <div class="drawer-head"><h2 id="sd-title">Session</h2><button class="icon-btn" type="button" data-close aria-label="Close">✕</button></div>
+  <div id="sd-body"></div>
+</dialog>
+
+<!-- PROFILE -->
+<dialog id="profile-dlg" class="drawer" aria-labelledby="pf-title">
+  <div class="drawer-head"><h2 id="pf-title">Admin profile</h2><button class="icon-btn" type="button" data-close aria-label="Close">✕</button></div>
+  <div class="profile">
+    <img src="avatar.jpg" alt="" class="login-avatar">
+    <p><b id="pf-email"></b><br><span class="muted small" id="pf-last"></span></p>
+    <label class="switch"><input type="checkbox" id="pf-ignore"> <span>Don't count my own visits from this browser</span></label>
+    <form id="pw-form" class="pw">
+      <h3>Change password</h3>
+      <label>New password<input type="password" name="pw" minlength="8" required autocomplete="new-password"></label>
+      <button class="btn ghost" type="submit">Update password</button>
+      <p id="pw-msg" class="msg" role="status"></p>
+    </form>
+    <button class="btn" id="logout" type="button">Sign out</button>
+  </div>
+</dialog>
+
+<div id="tip" class="tip" hidden></div>
+
+<script src="analytics/config.js"></script>
+<script src="analytics/admin.js"></script>
+</body>
+</html>
